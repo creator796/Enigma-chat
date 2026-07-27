@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Enigma AI</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #0b0b1a;
+            color: #e0e0e0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+        }
+        .chat-container {
+            width: 95%;
+            max-width: 900px;
+            height: 95vh;
+            background: #141428;
+            border-radius: 24px;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 15px 50px rgba(0,0,0,0.8);
+            overflow: hidden;
+        }
+        .chat-header {
+            padding: 16px 24px;
+            background: #1e1e3a;
+            border-bottom: 1px solid #2a2a4a;
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            flex-wrap: wrap;
+        }
+        .chat-header .avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: #4a4a8a;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 22px;
+        }
+        .chat-header h1 {
+            font-size: 20px;
+            font-weight: 600;
+            flex: 1;
+        }
+        .chat-header h1 span {
+            color: #7f7fbf;
+        }
+        .chat-header .model-selector {
+            background: #0b0b1a;
+            color: #e0e0e0;
+            border: 1px solid #3a3a5a;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 14px;
+            cursor: pointer;
+        }
+        .settings {
+            padding: 10px 24px;
+            background: #1a1a30;
+            display: flex;
+            gap: 24px;
+            flex-wrap: wrap;
+            align-items: center;
+            border-bottom: 1px solid #2a2a4a;
+            font-size: 14px;
+        }
+        .settings label {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .settings input[type="range"] {
+            width: 120px;
+            cursor: pointer;
+            background: #2a2a4a;
+            height: 4px;
+            border-radius: 2px;
+            accent-color: #7f7fbf;
+        }
+        .settings .value {
+            min-width: 30px;
+            text-align: center;
+            font-weight: bold;
+            color: #bfbfff;
+        }
+        .settings .clear-btn {
+            background: #5a2a2a;
+            border: none;
+            color: #ffaaaa;
+            padding: 6px 16px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 13px;
+            margin-left: auto;
+            transition: background 0.2s;
+        }
+        .settings .clear-btn:hover {
+            background: #7a3a3a;
+        }
+        .chat-messages {
+            flex: 1;
+            padding: 20px 24px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            background: #0f0f22;
+        }
+        .chat-messages::-webkit-scrollbar {
+            width: 6px;
+        }
+        .chat-messages::-webkit-scrollbar-track {
+            background: #1a1a30;
+        }
+        .chat-messages::-webkit-scrollbar-thumb {
+            background: #3a3a5a;
+            border-radius: 3px;
+        }
+        .message {
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            max-width: 80%;
+            animation: fadeIn 0.3s ease;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .message.user {
+            align-self: flex-end;
+            flex-direction: row-reverse;
+        }
+        .message .avatar {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            background: #2a2a4a;
+        }
+        .message.user .avatar {
+            background: #4a4a8a;
+        }
+        .message.assistant .avatar {
+            background: #3a5a3a;
+        }
+        .message .bubble {
+            padding: 12px 18px;
+            border-radius: 18px;
+            background: #1e1e3a;
+            word-wrap: break-word;
+            line-height: 1.6;
+            font-size: 15px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+        }
+        .message.user .bubble {
+            background: #2a2a5a;
+            border-bottom-right-radius: 4px;
+        }
+        .message.assistant .bubble {
+            background: #1a2a2a;
+            border-bottom-left-radius: 4px;
+        }
+        .message .bubble p {
+            margin: 0 0 8px 0;
+        }
+        .message .bubble p:last-child {
+            margin-bottom: 0;
+        }
+        .message .bubble code {
+            background: #0b0b1a;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 13px;
+        }
+        .message .bubble pre {
+            background: #0b0b1a;
+            padding: 12px;
+            border-radius: 8px;
+            overflow-x: auto;
+            font-size: 13px;
+            margin: 8px 0;
+        }
+        .message.error .bubble {
+            background: #3a1a1a;
+            color: #ff8888;
+        }
+        .typing-indicator {
+            display: none;
+            align-items: center;
+            gap: 12px;
+            padding: 8px 0;
+        }
+        .typing-indicator .avatar {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            background: #3a5a3a;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+        }
+        .typing-indicator .dots {
+            display: flex;
+            gap: 4px;
+        }
+        .typing-indicator .dots span {
+            width: 8px;
+            height: 8px;
+            background: #8888aa;
+            border-radius: 50%;
+            animation: dotBounce 1.2s infinite;
+        }
+        .typing-indicator .dots span:nth-child(2) { animation-delay: 0.2s; }
+        .typing-indicator .dots span:nth-child(3) { animation-delay: 0.4s; }
+        @keyframes dotBounce {
+            0%, 60%, 100% { transform: translateY(0); }
+            30% { transform: translateY(-8px); }
+        }
+        .chat-input-area {
+            padding: 14px 20px;
+            background: #1a1a30;
+            display: flex;
+            gap: 12px;
+            border-top: 1px solid #2a2a4a;
+        }
+        .chat-input-area input[type="text"] {
+            flex: 1;
+            padding: 12px 18px;
+            border: none;
+            border-radius: 30px;
+            background: #0b0b1a;
+            color: #e0e0e0;
+            font-size: 15px;
+            outline: none;
+        }
+        .chat-input-area input[type="text"]::placeholder {
+            color: #555577;
+        }
+        .chat-input-area input[type="text"]:disabled {
+            opacity: 0.5;
+        }
+        .chat-input-area button {
+            padding: 12px 28px;
+            border: none;
+            border-radius: 30px;
+            background: #4a4a8a;
+            color: #fff;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s;
+            white-space: nowrap;
+        }
+        .chat-input-area button:hover {
+            background: #6a6aaa;
+        }
+        .chat-input-area button:disabled {
+            opacity: 0.5;
+            cursor: default;
+        }
+        @media (max-width: 600px) {
+            .chat-container {
+                height: 100vh;
+                border-radius: 0;
+                width: 100%;
+            }
+            .settings {
+                flex-direction: column;
+                align-items: stretch;
+                gap: 8px;
+            }
+            .settings .clear-btn {
+                margin-left: 0;
+            }
+            .message {
+                max-width: 95%;
+            }
+        }
+    </style>
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+</head>
+<body>
+    <div class="chat-container">
+        <div class="chat-header">
+            <div class="avatar">🤖</div>
+            <h1><span>Enigma</span> AI</h1>
+            <select class="model-selector" id="modelSelect">
+                <option value="enigma">Enigma (локальная)</option>
+                <option value="ollama" disabled>Ollama (в разработке)</option>
+            </select>
+        </div>
+
+        <div class="settings">
+            <label>
+                Температура
+                <input type="range" id="temperature" min="0.1" max="1.5" step="0.05" value="0.8">
+                <span class="value" id="tempValue">0.80</span>
+            </label>
+            <label>
+                Макс. токенов
+                <input type="range" id="maxTokens" min="50" max="500" step="10" value="150">
+                <span class="value" id="tokensValue">150</span>
+            </label>
+            <button class="clear-btn" id="clearBtn">🗑️ Очистить</button>
+            <button class="clear-btn" id="exportBtn" style="background:#2a4a2a; color:#aaffaa;">📥 Скачать</button>
+        </div>
+
+        <div class="chat-messages" id="chatMessages"></div>
+
+        <div class="typing-indicator" id="typingIndicator">
+            <div class="avatar">🤖</div>
+            <div class="dots"><span></span><span></span><span></span></div>
+        </div>
+
+        <div class="chat-input-area">
+            <input type="text" id="userInput" placeholder="Введите сообщение...">
+            <button id="sendBtn">Отправить</button>
+        </div>
+    </div>
+
+    <script>
+        const chatMessages = document.getElementById('chatMessages');
+        const userInput = document.getElementById('userInput');
+        const sendBtn = document.getElementById('sendBtn');
+        const clearBtn = document.getElementById('clearBtn');
+        const exportBtn = document.getElementById('exportBtn');
+        const tempSlider = document.getElementById('temperature');
+        const tempValue = document.getElementById('tempValue');
+        const tokensSlider = document.getElementById('maxTokens');
+        const tokensValue = document.getElementById('tokensValue');
+        const modelSelect = document.getElementById('modelSelect');
+        const typingIndicator = document.getElementById('typingIndicator');
+
+        tempSlider.addEventListener('input', () => {
+            tempValue.textContent = parseFloat(tempSlider.value).toFixed(2);
+        });
+        tokensSlider.addEventListener('input', () => {
+            tokensValue.textContent = tokensSlider.value;
+        });
+
+        function addMessage(text, sender) {
+            const div = document.createElement('div');
+            div.className = `message ${sender}`;
+            const avatar = document.createElement('div');
+            avatar.className = 'avatar';
+            avatar.textContent = sender === 'user' ? '👤' : '🤖';
+            const bubble = document.createElement('div');
+            bubble.className = 'bubble';
+            if (sender === 'assistant') {
+                bubble.innerHTML = marked.parse(text);
+            } else {
+                bubble.textContent = text;
+            }
+            div.appendChild(avatar);
+            div.appendChild(bubble);
+            chatMessages.appendChild(div);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+
+        async function sendMessage() {
+            const prompt = userInput.value.trim();
+            if (!prompt) return;
+
+            addMessage(prompt, 'user');
+            userInput.value = '';
+            userInput.disabled = true;
+            sendBtn.disabled = true;
+            sendBtn.textContent = '...';
+
+            typingIndicator.style.display = 'flex';
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+
+            try {
+                const response = await fetch('/generate', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        prompt: prompt,
+                        temperature: parseFloat(tempSlider.value),
+                        max_tokens: parseInt(tokensSlider.value),
+                        model: modelSelect.value
+                    })
+                });
+
+                typingIndicator.style.display = 'none';
+
+                if (!response.ok) {
+                    const errData = await response.json();
+                    throw new Error(errData.error || 'Ошибка сервера');
+                }
+
+                const data = await response.json();
+                if (data.error) {
+                    addMessage(`Ошибка: ${data.error}`, 'error');
+                } else {
+                    addMessage(data.response, 'assistant');
+                }
+            } catch (error) {
+                typingIndicator.style.display = 'none';
+                addMessage(`Ошибка: ${error.message}`, 'error');
+            } finally {
+                userInput.disabled = false;
+                sendBtn.disabled = false;
+                sendBtn.textContent = 'Отправить';
+                userInput.focus();
+            }
+        }
+
+        sendBtn.addEventListener('click', sendMessage);
+        userInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') sendMessage();
+        });
+
+        clearBtn.addEventListener('click', () => {
+            chatMessages.innerHTML = '';
+            // Можно оставить приветствие заново
+            addMessage('Привет! Я Enigma — твой персональный AI-ассистент.', 'assistant');
+        });
+
+        exportBtn.addEventListener('click', () => {
+            const messages = chatMessages.querySelectorAll('.message');
+            let text = '=== Enigma Chat Export ===\n\n';
+            messages.forEach(msg => {
+                const sender = msg.classList.contains('user') ? 'Вы' : 'Enigma';
+                const bubble = msg.querySelector('.bubble');
+                const content = bubble.textContent || bubble.innerText;
+                text += `${sender}: ${content}\n\n`;
+            });
+            const blob = new Blob([text], { type: 'text/plain' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'enigma_chat.txt';
+            a.click();
+            URL.revokeObjectURL(url);
+        });
+
+        // Приветствие
+        addMessage('Привет! Я Enigma — твой персональный AI-ассистент.', 'assistant');
+    </script>
+</body>
+</html>
