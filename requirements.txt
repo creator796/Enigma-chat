@@ -2,4 +2,5 @@ flask
 torch
 numpy
 gunicorn
-Flask-SQLAlchemy
+flask-sqlalchemy
+requests
